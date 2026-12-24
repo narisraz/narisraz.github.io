@@ -389,11 +389,11 @@ $('#copier').addEventListener('click', async e => {
 });
 
 /* ---- Prise de rendez-vous : l'agenda ne se charge qu'à l'ouverture ---- */
-const CALENDLY = '';
+const CALENDLY = 'https://calendly.com/naris-razafimahatratra/30min';
 const agenda = $('#agenda');
 function ouvreAgenda(e) {
   e.preventDefault();
-  const q = new URLSearchParams({ embed_type: 'Inline', embed_domain: location.hostname, a1: $('#brief').textContent });
+  const q = new URLSearchParams({ embed_type: 'Inline', embed_domain: location.hostname, hide_event_type_details: '1', a1: $('#brief').textContent });
   const f = document.createElement('iframe');
   f.title = 'Choisir un créneau avec Naris';
   f.src = `${CALENDLY}?${q}`;
