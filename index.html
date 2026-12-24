@@ -24,7 +24,7 @@
 <div id="voile" aria-hidden="true"></div>
 <header id="barre">
   <div class="cases" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <a class="bouton" href="#contact">Me contacter</a>
+  <a class="bouton" href="#contact" data-rdv>Me contacter</a>
 </header>
 
 <nav id="lettres" aria-label="Compétences">
@@ -152,10 +152,14 @@
 <section id="contact" tabindex="-1">
   <h2>Votre projet, déjà écrit</h2>
   <blockquote id="brief"></blockquote>
-  <div class="actions"><button id="copier" type="button" class="bouton grand">Copier ce message</button><a class="bouton grand clair" href="https://www.malt.fr/profile/narisrazafimahatratra">M’écrire sur Malt</a><a class="bouton grand clair" href="https://github.com/narisraz">Voir mon GitHub</a></div>
+  <div class="actions"><a class="bouton grand" href="#contact" data-rdv id="creneau" hidden>Choisir un créneau</a><button id="copier" type="button" class="bouton grand">Copier ce message</button><a class="bouton grand clair" href="https://www.malt.fr/profile/narisrazafimahatratra">M’écrire sur Malt</a><a class="bouton grand clair" href="https://github.com/narisraz">Voir mon GitHub</a></div>
 </section>
 </main>
 <footer><span>Naris Razafimahatratra</span><span>À distance, depuis Madagascar</span></footer>
+<dialog id="agenda" aria-labelledby="agenda-t">
+  <div class="agenda-tete"><h2 id="agenda-t">Parlons de votre projet</h2><button id="fermer" type="button" aria-label="Fermer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17"/></svg></button></div>
+  <div id="cadre"></div>
+</dialog>
 <div id="deluge" aria-hidden="true"></div>
 <script src="app.js"></script>
 </body>

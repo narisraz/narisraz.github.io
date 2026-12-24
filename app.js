@@ -388,6 +388,26 @@ $('#copier').addEventListener('click', async e => {
   setTimeout(() => b.textContent = 'Copier ce message', 2000);
 });
 
+/* ---- Prise de rendez-vous : l'agenda ne se charge qu'à l'ouverture ---- */
+const CALENDLY = '';
+const agenda = $('#agenda');
+function ouvreAgenda(e) {
+  e.preventDefault();
+  const q = new URLSearchParams({ embed_type: 'Inline', embed_domain: location.hostname, a1: $('#brief').textContent });
+  const f = document.createElement('iframe');
+  f.title = 'Choisir un créneau avec Naris';
+  f.src = `${CALENDLY}?${q}`;
+  $('#cadre').replaceChildren(f);
+  agenda.showModal();
+}
+if (CALENDLY) {
+  $$('[data-rdv]').forEach(b => b.addEventListener('click', ouvreAgenda));
+  $('#creneau').hidden = false;
+  $('#copier').classList.add('clair');
+}
+$('#fermer').addEventListener('click', () => agenda.close());
+agenda.addEventListener('click', e => { if (e.target === agenda) agenda.close(); });
+
 /* ---- Départ ---- */
 construit(); regle(); commande(); commande(); majReseau(); etire(); mesure();
 const taille = new ResizeObserver(() => { mesure(); trace(); etire(); }); taille.observe(document.body);
