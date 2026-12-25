@@ -6,6 +6,36 @@ const calme = matchMedia('(prefers-reduced-motion:reduce)');
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 
+/* ---- Mesure des visites (PostHog) : ni cookie, ni bibliothèque ----
+   L'identifiant ne vit que le temps de la page : une page ouverte = une visite. Aucun texte saisi ni nom n'est envoyé.
+   Ouvrir une fois le site avec ?moi exclut ce navigateur du comptage. */
+const PROJET = 'phc_yPvjCYGbEsWvrv44gXPqrrXdYtPDzUg6STrQqCo75qii', RECEPTION = 'https://eu.i.posthog.com/i/v0/e/';
+const compte = (() => {
+  if (location.hostname !== 'narisraz.github.io' || navigator.webdriver) return false;
+  try { if (new URLSearchParams(location.search).has('moi')) localStorage.setItem('moi', '1'); return !localStorage.getItem('moi'); } catch { return true; }
+})();
+/* UUID v7 : PostHog lit l'heure de début de visite dans l'identifiant */
+const uuid7 = () => {
+  const o = crypto.getRandomValues(new Uint8Array(16)); let t = Date.now();
+  for (let i = 5; i >= 0; i--) { o[i] = t % 256; t = Math.floor(t / 256); }
+  o[6] = o[6] & 15 | 112; o[8] = o[8] & 63 | 128;
+  return [...o].map(x => x.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+};
+const visite = compte && uuid7(), venue = {};
+if (compte) for (const [k, v] of new URLSearchParams(location.search)) if (k.startsWith('utm_')) venue[k] = v;
+function suis(event, plus) {
+  if (!compte) return;
+  let source = '$direct'; try { source = new URL(document.referrer).hostname; } catch { /* venue directe */ }
+  const corps = JSON.stringify({ api_key: PROJET, event, distinct_id: visite, timestamp: new Date().toISOString(), properties: {
+    produit: 'portfolio', environnement: 'prod', $process_person_profile: false, $session_id: visite, $window_id: visite,
+    $host: location.host, $pathname: location.pathname, $current_url: location.origin + location.pathname,
+    $referrer: document.referrer || '$direct', $referring_domain: source, ...venue,
+    $raw_user_agent: navigator.userAgent, $browser_language: navigator.language,
+    $device_type: matchMedia('(pointer:coarse)').matches ? (Math.min(screen.width, screen.height) < 600 ? 'Mobile' : 'Tablet') : 'Desktop',
+    $screen_width: screen.width, $screen_height: screen.height, $viewport_width: innerWidth, $viewport_height: innerHeight, ...plus } });
+  try { navigator.sendBeacon(RECEPTION, corps); } catch { /* la mesure ne gêne jamais la page */ }
+}
+
 /* ---- Ressorts : un seul moteur pour toute la page ---- */
 const reglage = { k: 420, z: .8 };
 class Ressort {
@@ -86,6 +116,7 @@ lettres.forEach(l => {
   l.el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !prise && avancee < .15) { l.r.v += 160; l.y.v -= 260; anime(vieLettres); } });
   l.el.addEventListener('click', e => {
     e.preventDefault(); if (l.glisse) return;
+    suis('lettre_ouverte', { lettre: l.el.getAttribute('aria-label') });
     ouvre(l);
   });
 });
@@ -399,6 +430,7 @@ function ouvreAgenda(e) {
   f.src = `${CALENDLY}?${q}`;
   $('#cadre').replaceChildren(f);
   agenda.showModal();
+  suis('contact_ouvert', { depuis: e.currentTarget.id === 'creneau' ? 'bas de page' : 'haut de page' });
 }
 if (CALENDLY) {
   $$('[data-rdv]').forEach(b => b.addEventListener('click', ouvreAgenda));
@@ -407,6 +439,22 @@ if (CALENDLY) {
 }
 $('#fermer').addEventListener('click', () => agenda.close());
 agenda.addEventListener('click', e => { if (e.target === agenda) agenda.close(); });
+
+/* ---- Ce que la mesure retient : l'arrivée, chaque démo essayée (une fois), les contacts, le départ ---- */
+suis('$pageview');
+$$('.bande').forEach(b => {
+  const gestes = ['pointerdown', 'keydown', 'change'];
+  const essaie = e => {
+    if (e.key === 'Tab' || !e.target.closest('button, select, input')) return;
+    gestes.forEach(t => b.removeEventListener(t, essaie));
+    suis('demo_essayee', { demo: $('h2', b).textContent });
+  };
+  gestes.forEach(t => b.addEventListener(t, essaie));
+});
+$$('#suite a, #contact a:not([data-rdv])').forEach(a => a.addEventListener('click', () => suis('lien_ouvert', { lien: a.textContent })));
+$('#copier').addEventListener('click', () => suis('message_copie'));
+addEventListener('message', e => { if (e.origin === 'https://calendly.com' && e.data?.event === 'calendly.event_scheduled') suis('rendez_vous_pris'); });
+addEventListener('pagehide', () => suis('$pageleave'));
 
 /* ---- Départ ---- */
 construit(); regle(); commande(); commande(); majReseau(); etire(); mesure();
